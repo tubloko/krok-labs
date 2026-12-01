@@ -1,0 +1,22 @@
+# The only public entry point. Caddy obtains and renews the Let's Encrypt certificate for
+# SITE_ADDRESS automatically; ports 80 and 443 must be reachable from the internet.
+#
+# Without a domain, use the server IP through sslip.io, which resolves
+# 203-0-113-7.sslip.io (or 203.0.113.7.sslip.io) to 203.0.113.7:
+#   SITE_ADDRESS=203-0-113-7.sslip.io
+# With a domain later: point an A record at the server and set SITE_ADDRESS=krok.example.com
+# in .env.prod, then `docker compose ... up -d caddy`. Nothing else changes.
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+
+	reverse_proxy web:3000
+}

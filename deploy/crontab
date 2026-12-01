@@ -1,0 +1,19 @@
+# Installed by deploy/deploy.sh as /etc/cron.d/krok-labs (root, mode 644). Times are UTC.
+# The scanner is a long-running compose service, not a cron job.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Daily Postgres dump, 14-day rotation.
+10 2 * * * root /opt/krok-labs/deploy/backup.sh >> /opt/krok-labs/logs/backup.log 2>&1
+
+# Scanner dead-man check every 30 minutes, in a one-shot container of its own (--no-deps:
+# it must not wait on, or restart, anything it is checking). Exit 1 + Telegram alert when the
+# newest pass is older than 90 minutes, failed, or the database cannot be read.
+*/30 * * * * root cd /opt/krok-labs && docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod run --rm --no-deps -T engine-cli engine scanner heartbeat-check --max-age-minutes 90 >> /opt/krok-labs/logs/heartbeat.log 2>&1
+
+# Daily candle archive extension + integrity check (writes market_data_status).
+30 2 * * * root cd /opt/krok-labs && docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod run --rm -T engine-cli engine data-update >> /opt/krok-labs/logs/data-update.log 2>&1
+
+# Daily research batch DISABLED until proof of concept (decisions journal 2026-11-08):
+# generation is frozen and API spend is manual-only. Re-enable by uncommenting.
+# 0 6 * * * root /opt/krok-labs/deploy/research-batch.sh >> /opt/krok-labs/logs/research.log 2>&1

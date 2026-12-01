@@ -1,0 +1,58 @@
+# Trading universe and data layout. Changes here are reviewed via git.
+
+[universe]
+symbols = [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "BNBUSDT",
+    "XRPUSDT",
+    "ADAUSDT",
+    "DOGEUSDT",
+    "LINKUSDT",
+    # Mid-cap expansion 2026-11-07: back to the day-one thesis of small-capacity pockets
+    # that large funds cannot trade. Selected mechanically on 2026-11-07, no hand-picking:
+    # Binance spot USDT pairs, status TRADING; first 1m candle on or before 2021-01-01 (train
+    # must contain the 2022 bear); rank within the top 100 by 24h quoteVolume
+    # (GET /api/v3/ticker/24hr) after excluding fiat/USD stablecoins, gold-pegged tokens
+    # (PAXG, XAUT), wrapped duplicates (WBTC, WBETH) and leveraged tokens; not already
+    # listed above. The 16 highest-volume qualifiers, in volume order.
+    # SURVIVORSHIP CAVEAT: picking names that are alive and liquid TODAY inflates train
+    # results (2017-2024 losers that died or were delisted cannot be in this list). The
+    # mitigations are the untouched validation window and the cross-asset gate, which now
+    # has to hold across all 24 names, not 8.
+    "ZECUSDT",
+    "NEARUSDT",
+    "ONEUSDT",
+    "UNIUSDT",
+    "TRXUSDT",
+    "INJUSDT",
+    "AAVEUSDT",
+    "LTCUSDT",
+    "AVAXUSDT",
+    "BCHUSDT",
+    "XLMUSDT",
+    "HBARUSDT",
+    "FETUSDT",
+    "LSKUSDT",
+    "DASHUSDT",
+    "ZILUSDT",
+]
+
+[timeframes]
+# Source data is always 1m; these are the aggregated timeframes strategies use.
+aggregated = ["1h", "4h"]
+
+[final_test]
+# Candles from this UTC date onward are stored under data/final-test and are
+# off-limits to all research code. Must be the first day of a month.
+# Moving this date forward is a deliberate, logged decision (the old final-test
+# period becomes research data and is burned as a test set).
+cutoff = 2026-05-01
+
+[splits]
+# Train runs from the start of the data up to (excluding) train_end; validation
+# runs from train_end up to (excluding) final_test.cutoff. Must be the first day
+# of a month. Moving it is a logged decision: every strategy validated so far has
+# already seen the validation period it would shift.
+train_end = 2024-11-01

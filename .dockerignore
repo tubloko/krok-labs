@@ -1,0 +1,21 @@
+# Build context for deploy/Dockerfile.* is the repo root; keep it to source only.
+.git
+.claude
+data
+artifacts
+backups
+logs
+docs
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.mypy_cache
+**/.ruff_cache
+**/.pytest_cache
+**/*.tsbuildinfo
+**/.DS_Store
+apps/engine/tests

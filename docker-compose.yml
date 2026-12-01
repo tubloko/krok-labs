@@ -1,0 +1,22 @@
+# Local development database only. The krok/krok credentials are DEV-ONLY defaults;
+# the port is bound to 127.0.0.1 so it is never reachable from the network.
+# Production uses deploy/docker-compose.prod.yml with secrets from .env.prod.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: krok
+      POSTGRES_PASSWORD: krok
+      POSTGRES_DB: krok
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U krok"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:

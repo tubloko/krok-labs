@@ -1,0 +1,64 @@
+/*
+ * Krok Labs design tokens: the single source of theme truth.
+ *
+ * Amber on graphite, dark-only. app/globals.css maps these onto the shadcn variable names
+ * (--background, --card, --border, ...) and onto Tailwind colour utilities (bg-panel,
+ * text-ink-3, border-line, bg-brand, ...), so changing a value here restyles the whole app.
+ *
+ * Every token is prefixed --kl- because shadcn already owns generic names such as --accent
+ * (its hover surface), which must not collide with the brand amber.
+ */
+:root {
+  --kl-bg: #101113;
+  --kl-panel: #16181b;
+  --kl-panel-2: #1c1f23; /* nested surfaces: queue rows, open-position cards */
+  --kl-panel-3: #24272c; /* selected segment of a tab control, raised chips */
+  --kl-rail: #131518;
+  --kl-line: rgba(255, 255, 255, 0.08);
+  --kl-line-soft: rgba(255, 255, 255, 0.06); /* table row separators, chart grid */
+  --kl-line-strong: rgba(255, 255, 255, 0.14); /* outline buttons */
+  --kl-hover: rgba(255, 255, 255, 0.05);
+  --kl-row-hover: rgba(255, 255, 255, 0.03);
+
+  --kl-ink: #ecedef;
+  --kl-ink-2: #9ba1ab;
+  --kl-ink-3: #6a7078;
+
+  --kl-accent: #e8b45a;
+  --kl-accent-ink: #1c1403; /* text on accent */
+  --kl-accent-tint: rgba(232, 180, 90, 0.13); /* active nav item, chips */
+  --kl-accent-border: rgba(232, 180, 90, 0.4); /* the signal queue outline */
+  --kl-accent-fill: rgba(232, 180, 90, 0.08); /* soft fill under the equity line */
+  --kl-up: #8fd694;
+  --kl-down: #e57373;
+  --kl-warn: #e8b45a;
+
+  /* --font-inter, --font-space-grotesk and --font-jetbrains-mono come from next/font in app/layout.tsx */
+  --kl-font-ui: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --kl-font-display: var(--font-space-grotesk), var(--kl-font-ui);
+  --kl-font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --kl-radius-panel: 14px;
+  --kl-radius-card: 12px;
+  --kl-radius-row: 10px;
+  --kl-radius-control: 8px;
+  --kl-radius-chip: 5px;
+
+  --kl-rail-width: 64px;
+  --kl-rail-width-open: 216px;
+  --kl-topbar-height: 56px;
+
+  /* Below md (48rem, Tailwind's breakpoint) the rail becomes a bottom tab bar. --kl-tabbar-offset
+     is its full footprint including the home-indicator inset: the space the page reserves under
+     its content and the lift toasts need to clear it. Zero at md and up, where there is no bar. */
+  --kl-tabbar-height: 60px;
+  --kl-tabbar-offset: 0px;
+  --kl-toast-offset-bottom: 24px; /* sonner's own default */
+}
+
+@media (width < 48rem) {
+  :root {
+    --kl-tabbar-offset: calc(var(--kl-tabbar-height) + env(safe-area-inset-bottom, 0px));
+    --kl-toast-offset-bottom: calc(var(--kl-tabbar-offset) + 12px);
+  }
+}

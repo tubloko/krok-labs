@@ -1,0 +1,19 @@
+{
+  "name": "learning mean reversion",
+  "symbols": ["BTCUSDT"],
+  "timeframe": "4h",
+  "entry": {
+    "all": [
+      {
+        "block": "price_change",
+        "lookback_candles": 6,
+        "operator": "<=",
+        "threshold_fraction": -0.05
+      }
+    ]
+  },
+  "stop_loss_fraction": 0.03,
+  "take_profit_fraction": null,
+  "max_hold_candles": 12,
+  "equity_fraction": 1.0
+}

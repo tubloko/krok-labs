@@ -1,0 +1,15 @@
+pre-commit:
+  parallel: true
+  commands:
+    engine-format:
+      glob: "apps/engine/**/*.py"
+      run: uv run --project apps/engine ruff format --check {staged_files}
+    engine-lint:
+      glob: "apps/engine/**/*.py"
+      run: uv run --project apps/engine ruff check {staged_files}
+    engine-types:
+      glob: "apps/engine/**/*.py"
+      run: uv run --project apps/engine mypy --config-file apps/engine/pyproject.toml apps/engine/src apps/engine/tests
+    web-check:
+      glob: "apps/web/**"
+      run: pnpm --dir apps/web lint && pnpm --dir apps/web typecheck && pnpm --dir apps/web format:check

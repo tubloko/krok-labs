@@ -1,0 +1,32 @@
+# data and secrets (data/README.md documents the layout)
+data/*
+!data/README.md
+.env
+.env.local
+
+# python
+__pycache__/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+
+# node
+node_modules/
+.next/
+
+# os / editors
+.DS_Store
+
+# backtest reports and equity curves
+artifacts/
+.env.prod
+logs/
+
+# mutation testing workspace (make risk-mutmut)
+mutants/
+
+# release provenance written by deploy/deploy.sh
+RELEASE

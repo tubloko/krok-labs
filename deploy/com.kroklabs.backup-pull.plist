@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Optional macOS example (launchd), not required: pull the VPS Postgres dumps to your workstation daily at 10:00 local time
+  (deploy/pull-backups.sh). launchd expands no ~ or variables: replace every /Users/YOU,
+  the repo path and SERVER_HOST below, then install (docs/deploy.md, "Backups"):
+    cp deploy/com.kroklabs.backup-pull.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.kroklabs.backup-pull.plist
+  A run missed while the workstation sleeps happens at the next wake.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.kroklabs.backup-pull</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/YOU/path/to/krok-labs/deploy/pull-backups.sh</string>
+    <string>SERVER_HOST</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>10</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>/Users/YOU/Library/Logs/krok-backup-pull.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/YOU/Library/Logs/krok-backup-pull.log</string>
+</dict>
+</plist>

@@ -1,0 +1,32 @@
+# Risk engine limits (engine.risk.limits.RiskLimits). Changes here are reviewed via git;
+# the engine never edits this file. Decimal values are exact: TOML floats are read as
+# Decimal, never as binary floats. Unknown keys are rejected.
+
+# Global kill switch for NEW live entries. false = no live buy is ever allowed.
+# Exits that close an open position stay allowed either way, so a position can always be
+# reduced in the middle of an incident.
+# Turning this on for mainnet needs its own explicitly approved, reviewed commit
+# (experiment-001 gate 5; see docs/live-runbook.md).
+live_trading_enabled = false
+
+# Per-order cap in USDT, on top of the strategy's equity_fraction x account equity.
+max_order_notional_usdt = 50
+
+# Open positions' marked value + the new order's notional, as a fraction of equity.
+max_total_exposure_fraction = 1.0
+
+# Largest allowed |reference price - last closed candle close| / last close.
+price_sanity_band_fraction = 0.05
+
+# New entries stop for the UTC day once realized PnL today is at or below -this.
+daily_loss_limit_usdt = 20
+
+# Runaway guard: at most this many entries per UTC day, across all strategies.
+max_entries_per_day = 10
+
+# Free cash must cover notional x (1 + this): taker fee plus slack for price movement.
+fee_buffer_fraction = 0.002
+
+# Account drawdown kill switch: entries stop once equity < peak equity x (1 - fraction).
+# Enabled by default at 35%. Disable it (comment the line out) only deliberately.
+account_drawdown_kill_fraction = 0.35

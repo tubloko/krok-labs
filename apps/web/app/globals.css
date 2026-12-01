@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../styles/tokens.css";
+
+/* The cockpit is dark-only on purpose: one calm palette, no theme switching. Every value below
+   is a styles/tokens.css token, mapped onto the names shadcn/ui components read. */
+:root {
+  color-scheme: dark;
+  --radius: var(--kl-radius-control);
+  --background: var(--kl-bg);
+  --foreground: var(--kl-ink);
+  --card: var(--kl-panel);
+  --card-foreground: var(--kl-ink);
+  --popover: var(--kl-panel-2);
+  --popover-foreground: var(--kl-ink);
+  --primary: var(--kl-accent);
+  --primary-foreground: var(--kl-accent-ink);
+  --secondary: var(--kl-panel-3);
+  --secondary-foreground: var(--kl-ink);
+  --muted: var(--kl-panel-2);
+  --muted-foreground: var(--kl-ink-2);
+  --accent: var(--kl-hover);
+  --accent-foreground: var(--kl-ink);
+  --destructive: var(--kl-down);
+  --border: var(--kl-line);
+  --input: var(--kl-line-strong);
+  --ring: var(--kl-accent);
+  --positive: var(--kl-up);
+  --negative: var(--kl-down);
+  --warning: var(--kl-warn);
+}
+
+@theme inline {
+  --font-sans: var(--kl-font-ui);
+  --font-mono: var(--kl-font-mono);
+  --font-display: var(--kl-font-display);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-panel: var(--kl-radius-panel);
+  --radius-card: var(--kl-radius-card);
+  --radius-row: var(--kl-radius-row);
+  --radius-chip: var(--kl-radius-chip);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+  --color-panel: var(--kl-panel);
+  --color-panel-2: var(--kl-panel-2);
+  --color-panel-3: var(--kl-panel-3);
+  --color-rail: var(--kl-rail);
+  --color-line: var(--kl-line);
+  --color-line-soft: var(--kl-line-soft);
+  --color-line-strong: var(--kl-line-strong);
+  --color-hover: var(--kl-hover);
+  --color-row-hover: var(--kl-row-hover);
+  --color-ink: var(--kl-ink);
+  --color-ink-2: var(--kl-ink-2);
+  --color-ink-3: var(--kl-ink-3);
+  --color-brand: var(--kl-accent);
+  --color-brand-ink: var(--kl-accent-ink);
+  --color-brand-tint: var(--kl-accent-tint);
+  --color-brand-border: var(--kl-accent-border);
+  --color-brand-fill: var(--kl-accent-fill);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--kl-line-strong) transparent;
+  }
+}
+
+@utility num {
+  font-family: var(--kl-font-mono);
+  font-variant-numeric: tabular-nums;
+}

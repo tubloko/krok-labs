@@ -1,0 +1,51 @@
+# Engine image: API, scanner, migrations and every CLI command share it.
+# Build context is the repo root: docker build -f deploy/Dockerfile.engine .
+FROM python:3.12-slim
+
+COPY --from=ghcr.io/astral-sh/uv:0.11.24 /uv /uvx /bin/
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/app/.venv \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# Dependencies first, so source edits do not invalidate the heavy layer (vectorbt, numba).
+COPY apps/engine/pyproject.toml apps/engine/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+COPY apps/engine/src ./src
+COPY apps/engine/alembic ./alembic
+COPY apps/engine/alembic.ini ./alembic.ini
+COPY apps/engine/config ./config
+RUN uv sync --frozen --no-dev
+
+RUN groupadd --gid 10001 krok \
+    && useradd --no-create-home --uid 10001 --gid krok --home-dir /app --shell /usr/sbin/nologin krok \
+    && mkdir -p /data /artifacts \
+    && chown krok:krok /data /artifacts
+
+# Explicit paths instead of the repo-root-relative defaults in engine.settings, which only
+# hold when commands run from the repo root on a dev machine. Named volumes mounted on
+# /data and /artifacts inherit the krok ownership above on first creation.
+ENV PATH=/app/.venv/bin:$PATH \
+    KROK_MARKET_CONFIG_PATH=/app/config/market.toml \
+    KROK_RISK_CONFIG_PATH=/app/config/risk.toml \
+    KROK_DATA_DIR=/data \
+    KROK_ARTIFACTS_DIR=/artifacts \
+    KROK_RELEASE_FILE=/app/RELEASE
+
+# Release provenance, last so it never invalidates the heavy layers: deploy/deploy.sh writes
+# RELEASE (commit, dirty flag, time) at the repo root before every build, and /v1/health
+# reports it (engine.release). alembic.ini always matches, so a build without RELEASE
+# (a plain local build) still works and the API then reports no release.
+COPY apps/engine/alembic.ini RELEASE* ./
+
+USER krok
+
+CMD ["engine", "api", "serve"]
+
+# vectorbt compiles numba functions at import; site-packages is not writable at runtime.
+ENV NUMBA_CACHE_DIR=/tmp/numba-cache

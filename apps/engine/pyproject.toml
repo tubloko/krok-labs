@@ -1,0 +1,101 @@
+[project]
+name = "engine"
+version = "0.1.0"
+description = "Krok Labs engine: market data, research, backtests, scanner, risk, orders"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "pyarrow>=17",
+    "httpx>=0.27",
+    "pydantic>=2.8",
+    "pydantic-settings>=2.4",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.2",
+    "structlog>=24",
+    "vectorbt>=1.2.0",
+    "anthropic>=2.5",
+    "apscheduler>=3.10,<4",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "ccxt>=4.4",
+]
+
+[project.scripts]
+engine = "engine.cli:main"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "pytest>=8",
+    "pytest-cov>=5",
+    "pandas-stubs>=2.2",
+    "mutmut>=3.8.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/engine"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W",    # pycodestyle, pyflakes
+    "I",              # isort
+    "UP",             # pyupgrade
+    "B",              # bugbear
+    "SIM",            # simplify
+    "RUF",
+    "T20",            # forbid print (structlog only)
+    "DTZ",            # forbid naive datetimes
+]
+
+[tool.ruff.lint.isort]
+# The migrations folder apps/engine/alembic would otherwise make ruff treat alembic as first-party.
+known-third-party = ["alembic"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
+explicit_package_bases = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+# vectorbt ships no type information (no py.typed, no stubs package).
+module = ["vectorbt", "vectorbt.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# ccxt ships no py.typed marker; it is reached only inside engine.exchange.adapter.
+module = ["ccxt", "ccxt.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# APScheduler 3.x ships no type information either.
+module = ["apscheduler", "apscheduler.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    # vectorbt internals on pandas 3; nothing for us to act on.
+    "ignore:The inplace keyword in DataFrame.rename is deprecated:Warning:vectorbt",
+]
+
+[tool.mutmut]
+# Mutation testing proves the risk engine's tests (domain rule 7), so it is scoped to
+# engine.risk and its own test module. The whole package is copied so imports resolve;
+# only the risk files are mutated. Run from apps/engine (make risk-mutmut).
+source_paths = ["src/engine"]
+only_mutate = ["src/engine/risk/*"]
+pytest_add_cli_args_test_selection = ["tests/test_risk_engine.py"]
+also_copy = ["config/"]

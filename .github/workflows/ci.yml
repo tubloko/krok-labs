@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    services:
+      # Integration tests use a scratch database on localhost:5432 (apps/engine/tests/conftest.py).
+      # Dev-only credentials, same as docker-compose.yml.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: krok
+          POSTGRES_PASSWORD: krok
+          POSTGRES_DB: krok
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U krok"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: uv sync --project apps/engine --frozen
+      - name: Lint
+        run: make engine-lint
+      - name: Test
+        run: make engine-test
+      - name: Risk engine coverage
+        run: make risk-coverage
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.20.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.17"
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm format:check
+      - run: pnpm test
+      - name: Build (demo mode)
+        run: pnpm build
+        env:
+          DEMO_MODE: "1"
+      - name: Build (default mode)
+        run: pnpm build

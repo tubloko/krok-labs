@@ -1,0 +1,175 @@
+# Production stack for the single VPS. Run from the repo root (/opt/krok-labs):
+#   docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod <command>
+# --env-file feeds ${...} interpolation below; env_file feeds the engine containers.
+# Only caddy publishes ports. The engine API has no auth and postgres is reachable only
+# on the internal bridge network.
+#
+# Bounded resources (fix wave 2): every service logs through json-file rotated at
+# LOG_MAX_SIZE x LOG_MAX_FILE (default 10m x 3), and the long-running services carry memory
+# limits sized for a 2 GB VPS; each default can be overridden in .env.prod. One-shot
+# engine-cli runs (data-update, research) stay unlimited.
+name: krok-labs
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${LOG_MAX_SIZE:-10m}
+    max-file: "${LOG_MAX_FILE:-3}"
+
+x-engine: &engine
+  image: krok-labs/engine:latest
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile.engine
+  # The application connects as the least-privilege role krok_app (KROK_DATABASE_URL in
+  # .env.prod); only migrate overrides it with the owner role.
+  env_file: ../.env.prod
+  # env_file hands over .env.prod whole; the database role passwords must not reach the
+  # engine processes, or krok_app's limits would be one environment read away from owner.
+  environment: &engine-environment
+    POSTGRES_PASSWORD: ""
+    POSTGRES_APP_PASSWORD: ""
+  volumes:
+    - krok_data:/data
+    # Research reports. deploy.sh also copies your workstation's artifacts/final-test and
+    # artifacts/validation into this volume (via /opt/krok-labs/shipped-artifacts).
+    - krok_artifacts:/artifacts
+  networks: [internal]
+  logging: *logging
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env.prod}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env.prod}
+      # The krok_app role's password, read by the init script and deploy/upgrade-db-role.sh.
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD in .env.prod}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Runs only when the data directory is empty (first start): creates krok_app.
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - ./postgres/app-role.sql:/krok/app-role.sql:ro
+    networks: [internal]
+    logging: *logging
+    mem_limit: ${POSTGRES_MEM_LIMIT:-512m}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: brings the schema to head before the API and scanner start, on every `up`.
+  migrate:
+    <<: *engine
+    restart: "no"
+    command: ["alembic", "-c", "alembic.ini", "upgrade", "head"]
+    # Schema changes need the owner role; everything else runs as krok_app.
+    environment:
+      <<: *engine-environment
+      KROK_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  engine-api:
+    <<: *engine
+    restart: unless-stopped
+    command: ["engine", "api", "serve"]
+    mem_limit: ${ENGINE_API_MEM_LIMIT:-400m}
+    environment:
+      <<: *engine-environment
+      # Safe only because this network publishes no port for the API; see engine.settings.
+      KROK_ENGINE_API_HOST: 0.0.0.0
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8777/v1/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  scanner:
+    <<: *engine
+    restart: unless-stopped
+    command: ["engine", "scanner", "start"]
+    mem_limit: ${SCANNER_MEM_LIMIT:-600m}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Not started by `up`; the target of `run --rm engine-cli engine ...` (cron, bootstrap).
+  engine-cli:
+    <<: *engine
+    profiles: [cli]
+    restart: "no"
+    command: ["engine", "--help"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    image: krok-labs/web:latest
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    # Only what the web needs: no database URL, no Anthropic key.
+    environment:
+      KROK_WEB_PASSWORD: ${KROK_WEB_PASSWORD:?set KROK_WEB_PASSWORD in .env.prod}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env.prod}
+      ENGINE_API_BASE_URL: ${ENGINE_API_BASE_URL:-http://engine-api:8777}
+    networks: [internal]
+    logging: *logging
+    mem_limit: ${WEB_MEM_LIMIT:-400m}
+    depends_on:
+      engine-api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('net').connect(3000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env.prod}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [internal]
+    logging: *logging
+    depends_on:
+      web:
+        condition: service_healthy
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  krok_data:
+  krok_artifacts:
+  caddy_data:
+  caddy_config:
