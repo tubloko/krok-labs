@@ -21,8 +21,7 @@ strategy code is ever generated or `eval`'d.
 
 ## Live demo
 
-**[https://krok-labs-demo.vercel.app](https://krok-labs-demo.vercel.app)** (placeholder URL until
-the site is deployed). The public site is the web app built in **public analytics mode**: a
+**[https://krok-labs-demo.vercel.app](https://krok-labs-demo.vercel.app)**. The public site is the web app built in **public analytics mode**: a
 read-only research showcase with no login, no engine connection and no trading interface.
 
 - **Overview**: the pipeline from hypothesis to one-shot final test, with how many of the
